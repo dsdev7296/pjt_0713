@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>이야기가 흐르는 도시, 진주</title>
     
-    <!-- Pretendard 폰트 불러오기 (굵고 임팩트 있는 타이틀용) -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
     
     <style>
@@ -50,6 +49,38 @@
 
         ul {
             list-style: none;
+        }
+
+        /* --- [추가] 스크롤 진행률 상단 바 고정 고정 스타일 --- */
+        #scroll-progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px; /* 진행 바 두께 */
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 2000; /* 최상단 레이어 배치 (네비바보다 위) */
+            pointer-events: none;
+        }
+
+        #scroll-progress-bar {
+            width: 0%;
+            height: 100%;
+            /* 물빛에서 유등빛으로 이어지는 진주 맞춤형 그라데이션 */
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-gold)); 
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.8);
+            transition: width 0.1s ease-out;
+        }
+
+        /* --- [추가] 배경 파티클 애니메이션용 캔버스 스타일 --- */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* 다른 요소들의 클릭/드래그 방해 금지 */
+            z-index: 1; /* 배경 바로 위, 일반 콘텐츠 아래에 깔리도록 배치 */
         }
 
         /* --- 네비게이션 바 --- */
@@ -182,8 +213,10 @@
             align-items: center;
             justify-content: center;
             position: relative;
+            width: 100%;
         }
 
+        /* 모바일에서 잘림 방지를 위해 좌우 translateX 제거하고 수직만 정렬 보완 */
         .hamo-speech-bubble {
             background-color: var(--bg-white);
             color: var(--primary-blue);
@@ -191,11 +224,14 @@
             border-radius: 20px;
             font-weight: 800;
             font-size: 1rem;
-            margin-bottom: -10px;
+            margin-bottom: 12px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
             position: relative;
             z-index: 20;
             animation: float 3s ease-in-out infinite;
+            text-align: center;
+            max-width: 90%; /* 모바일 화면 밖 침범 원천 차단 */
+            word-break: keep-all;
         }
 
         .hamo-speech-bubble::after {
@@ -216,6 +252,12 @@
             height: auto;
             filter: drop-shadow(0 15px 30px rgba(0,0,0,0.3));
             animation: gentle-shake 6s ease-in-out infinite;
+        }
+
+        /* [수정] 각 섹션에 z-index와 relative를 주어 배경 파티클보다 위에 콘텐츠가 노출되도록 보장 */
+        .intro, .cards-section, .timeline-section, .spots-section, .gallery-section, .cta-section, footer {
+            position: relative;
+            z-index: 10;
         }
 
         /* --- 2. 소개 섹션 --- */
@@ -612,7 +654,7 @@
         /* --- 7. CTA 섹션 --- */
         .cta-section {
             padding: 140px 5%;
-            background: linear-gradient(rgba(11, 34, 101, 0.9), rgba(11, 34, 101, 0.95)), 
+            background: linear-gradient(rgba(11, 34, 101, 0.95), rgba(11, 34, 101, 0.98)), 
                         radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.3), transparent 50%);
             color: var(--bg-white);
             text-align: center;
@@ -760,9 +802,10 @@
         }
 
         /* --- 애니메이션 정의 --- */
+        /* 모바일 번역 버그 수정을 위한 1차원 수직 float 설계 */
         @keyframes float {
-            0%, 100% { transform: translateY(0) translateX(-50%); }
-            50% { transform: translateY(-8px) translateX(-50%); }
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
         }
 
         @keyframes gentle-shake {
@@ -839,7 +882,12 @@
 </head>
 <body>
 
-    <!-- 상단 네비게이션 -->
+    <div id="scroll-progress-container">
+        <div id="scroll-progress-bar"></div>
+    </div>
+
+    <canvas id="particle-canvas"></canvas>
+
     <nav class="navbar">
         <div class="navbar-logo">하모랑 진주여행</div>
         <ul class="navbar-menu">
@@ -851,7 +899,6 @@
         </ul>
     </nav>
 
-    <!-- 1. 히어로 섹션 (하모 캐릭터 + 캐치프레이즈) -->
     <section class="hero" id="hero">
         <div class="hero-container">
             <div class="hero-text">
@@ -865,52 +912,63 @@
             </div>
             <div class="hero-graphic">
                 <div class="hamo-speech-bubble">진주로 오면 하모! 다 잘 될끼다!</div>
-                <!-- 하모 마스코트 SVG 캐릭터 일러스트레이션 (자체 제작) -->
+                
                 <svg class="hamo-character" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- 몸통 (귀여운 하늘색) -->
-                    <ellipse cx="100" cy="115" rx="55" ry="60" fill="#06B6D4"/>
-                    <!-- 배 (하얀색 솜털) -->
-                    <ellipse cx="100" cy="125" rx="35" ry="40" fill="#F8FAFC"/>
-                    <!-- 얼굴 영역 -->
-                    <circle cx="100" cy="80" r="48" fill="#06B6D4"/>
-                    <!-- 조개 모자 (하모의 특징: 머리 위의 진주조개) -->
-                    <path d="M75 42C75 32 85 24 100 24C115 24 125 32 125 42H75Z" fill="#F59E0B"/>
-                    <circle cx="100" cy="24" r="7" fill="#FFFFFF"/> <!-- 조개 꼭대기 진주 -->
-                    <!-- 눈 -->
-                    <circle cx="83" cy="78" r="6" fill="#0F172A"/>
-                    <circle cx="117" cy="78" r="6" fill="#0F172A"/>
-                    <!-- 눈 하이라이트 -->
-                    <circle cx="81" cy="76" r="2" fill="#FFFFFF"/>
-                    <circle cx="115" cy="76" r="2" fill="#FFFFFF"/>
-                    <!-- 볼터치 (핑크) -->
-                    <circle cx="73" cy="88" r="7" fill="#FDA4AF" opacity="0.8"/>
-                    <circle cx="127" cy="88" r="7" fill="#FDA4AF" opacity="0.8"/>
-                    <!-- 입 & 수염 영역 -->
-                    <ellipse cx="100" cy="88" rx="14" ry="9" fill="#FFFFFF"/>
-                    <!-- 코 (둥근 삼각 갈색코) -->
-                    <polygon points="96,84 104,84 100,89" fill="#475569"/>
-                    <!-- 미소 선 -->
-                    <path d="M95 91C97 93 100 93 100 93C100 93 103 93 105 91" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>
-                    <!-- 귀여운 귀 -->
-                    <circle cx="56" cy="65" r="11" fill="#06B6D4"/>
-                    <circle cx="56" cy="65" r="6" fill="#0891B2"/>
-                    <circle cx="144" cy="65" r="11" fill="#06B6D4"/>
-                    <circle cx="144" cy="65" r="6" fill="#0891B2"/>
-                    <!-- 팔 (인사하는 귀여운 발) -->
-                    <ellipse cx="44" cy="105" rx="10" ry="14" fill="#06B6D4" transform="rotate(-30 44 105)"/>
-                    <ellipse cx="156" cy="105" rx="10" ry="14" fill="#06B6D4" transform="rotate(30 156 105)"/>
-                    <!-- 진주 목걸이 -->
-                    <circle cx="82" cy="118" r="4" fill="#E2E8F0"/>
-                    <circle cx="91" cy="122" r="5" fill="#FFFFFF"/>
-                    <circle cx="100" cy="123" r="6" fill="#FFFFFF"/>
-                    <circle cx="109" cy="122" r="5" fill="#FFFFFF"/>
-                    <circle cx="118" cy="118" r="4" fill="#E2E8F0"/>
+                    <path d="M125 140C160 142 175 115 178 95C181 75 162 70 156 85C150 99 140 120 120 128" fill="#06B6D4"/>
+                    
+                    <ellipse cx="100" cy="122" rx="52" ry="54" fill="#06B6D4"/>
+                    
+                    <ellipse cx="100" cy="128" rx="32" ry="36" fill="#F8FAFC"/>
+                    
+                    <circle cx="100" cy="84" r="46" fill="#06B6D4"/>
+                    
+                    <ellipse cx="56" cy="80" rx="9" ry="12" fill="#06B6D4" transform="rotate(-20 56 80)"/>
+                    <ellipse cx="56" cy="80" rx="5" ry="7" fill="#0891B2" transform="rotate(-20 56 80)"/>
+                    <ellipse cx="144" cy="80" rx="9" ry="12" fill="#06B6D4" transform="rotate(20 144 80)"/>
+                    <ellipse cx="144" cy="80" rx="5" ry="7" fill="#0891B2" transform="rotate(20 144 80)"/>
+                    
+                    <path d="M72 46C72 30 84 18 100 18C116 18 128 30 128 46H72Z" fill="#F48FB1"/>
+                    <path d="M100 18V46" stroke="#E91E63" stroke-width="1.5"/>
+                    <path d="M85 24C92 31 93 39 93 46" stroke="#E91E63" stroke-width="1.5"/>
+                    <path d="M115 24C108 31 107 39 107 46" stroke="#E91E63" stroke-width="1.5"/>
+                    
+                    <circle cx="100" cy="18" r="7" fill="#FFFFFF"/>
+                    <circle cx="98" cy="16" r="2.5" fill="#E0F7FA" opacity="0.8"/> <circle cx="83" cy="82" r="5.5" fill="#1E293B"/>
+                    <circle cx="117" cy="82" r="5.5" fill="#1E293B"/>
+                    <circle cx="81.5" cy="80.5" r="2" fill="#FFFFFF"/>
+                    <circle cx="115.5" cy="80.5" r="2" fill="#FFFFFF"/>
+                    
+                    <circle cx="73" cy="91" r="6" fill="#F48FB1" opacity="0.8"/>
+                    <circle cx="127" cy="91" r="6" fill="#F48FB1" opacity="0.8"/>
+                    
+                    <ellipse cx="91.5" cy="91.5" rx="10" ry="8" fill="#FFFFFF"/>
+                    <ellipse cx="108.5" cy="91.5" rx="10" ry="8" fill="#FFFFFF"/>
+                    
+                    <path d="M96 88C96 86 104 86 104 88C104 91.5 100 93.5 100 93.5C100 93.5 96 91.5 96 88Z" fill="#334155"/>
+                    
+                    <path d="M92 93.5C95 95.5 100 95.5 100 95.5C100 95.5 105 95.5 108 93.5" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round"/>
+                    
+                    <line x1="72" y1="91" x2="54" y2="88" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="72" y1="95" x2="52" y2="95" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="72" y1="99" x2="54" y2="102" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="128" y1="91" x2="146" y2="88" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="128" y1="95" x2="148" y2="95" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="128" y1="99" x2="146" y2="102" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>
+                    
+                    <ellipse cx="44" cy="110" rx="9" ry="12" fill="#06B6D4" transform="rotate(-35 44 110)"/>
+                    <ellipse cx="156" cy="110" rx="9" ry="12" fill="#06B6D4" transform="rotate(35 156 110)"/>
+                    
+                    <circle cx="81" cy="122" r="4.5" fill="#E2E8F0"/>
+                    <circle cx="90.5" cy="126" r="5.5" fill="#FFFFFF"/>
+                    <circle cx="100" cy="127.5" r="6.5" fill="#FFFFFF"/>
+                    <circle cx="109.5" cy="126" r="5.5" fill="#FFFFFF"/>
+                    <circle cx="119" cy="122" r="4.5" fill="#E2E8F0"/>
+                    <circle cx="99.5" cy="125.5" r="1.5" fill="#E0F7FA"/>
                 </svg>
             </div>
         </div>
     </section>
 
-    <!-- 2. 소개 섹션 (요약) -->
     <section class="intro" id="intro">
         <div class="section-container">
             <span class="section-badge">ABOUT JINJU</span>
@@ -921,26 +979,22 @@
         </div>
     </section>
 
-    <!-- 3. 매력 포인트 카드 섹션 (3 핵심) -->
     <section class="cards-section" id="features">
         <div class="section-container" style="text-align: center;">
             <span class="section-badge">KEY ATTRACTIONS</span>
             <h2 class="section-title">진주의 3가지 설렘 포인트</h2>
         </div>
         <div class="cards-grid">
-            <!-- 1. 명소 -->
             <div class="card">
                 <div class="card-icon">🏞️</div>
                 <h3 class="card-title">인생샷을 부르는 명소</h3>
                 <p class="card-desc">탁 트인 남강을 중심으로 우뚝 솟은 촉석루, 호젓하고 조용한 휴식처 물박물관까지 도심 곳곳이 영감을 주는 뷰 포인트로 가득합니다.</p>
             </div>
-            <!-- 2. 축제 -->
             <div class="card">
                 <div class="card-icon">✨</div>
                 <h3 class="card-title">눈부신 축제의 바다</h3>
                 <p class="card-desc">어둠을 찬란하게 밝히는 남강유등축제, 찬란한 전통의 논개제, 감각적인 K-드라마 축제까지 진주의 달력은 언제나 축제로 가득 차 있습니다.</p>
             </div>
-            <!-- 3. 음식 -->
             <div class="card">
                 <div class="card-icon">🍜</div>
                 <h3 class="card-title">잊지 못할 로컬 미식</h3>
@@ -949,14 +1003,12 @@
         </div>
     </section>
 
-    <!-- 4. 날짜 흐름별 축제 타임라인 -->
     <section class="timeline-section" id="festivals">
         <div class="section-container" style="text-align: center;">
             <span class="section-badge">FESTIVAL CALENDAR</span>
             <h2 class="section-title">계절 따라 흐르는 축제의 물길</h2>
         </div>
         <div class="timeline">
-            <!-- 논개제 (봄) -->
             <div class="timeline-item">
                 <div class="timeline-badge">05월</div>
                 <div class="timeline-content">
@@ -964,7 +1016,6 @@
                     <p class="timeline-desc">매년 녹음이 짙어지는 5월, 논개의 숭고한 나라 사랑 정신을 기리는 축제입니다. 남강의 푸른 물결 위에서 아름답고 애절한 실경 역사극과 다채로운 전통 예술 공연이 펼쳐집니다.</p>
                 </div>
             </div>
-            <!-- 코리아드라마페스티벌 (가을) -->
             <div class="timeline-item">
                 <div class="timeline-badge">10월</div>
                 <div class="timeline-content">
@@ -972,7 +1023,6 @@
                     <p class="timeline-desc">한류 콘텐츠의 중심지인 대한민국을 아우르는 최고의 드라마 축제. 인기 배우들을 직접 만나볼 수 있는 시상식과 트렌디한 OST 콘서트 등 2030 시청자들의 오감을 자극하는 이벤트가 열립니다.</p>
                 </div>
             </div>
-            <!-- 유등축제 (가을) -->
             <div class="timeline-item">
                 <div class="timeline-badge">10월</div>
                 <div class="timeline-content">
@@ -983,14 +1033,12 @@
         </div>
     </section>
 
-    <!-- 5. 명소 소개 상세 -->
     <section class="spots-section" id="spots">
         <div class="section-container" style="text-align: center;">
             <span class="section-badge">MUST-VISIT PLACES</span>
             <h2 class="section-title">하모가 사랑한 진주의 숨은 풍경</h2>
         </div>
         <div class="spots-grid">
-            <!-- 촉석루 -->
             <div class="spot-row">
                 <div class="spot-img-placeholder"></div>
                 <div class="spot-info">
@@ -999,7 +1047,6 @@
                     <p class="spot-desc">영남 최고의 누각으로 꼽히는 촉석루에 올라 시원하게 탁 트인 남강을 내려다보세요. 논개가 왜장을 안고 뛰어내린 의기로운 역사와 바람 소리만이 평온히 울려 퍼지는 곳입니다.</p>
                 </div>
             </div>
-            <!-- 물박물관 -->
             <div class="spot-row">
                 <div class="spot-img-placeholder"></div>
                 <div class="spot-info">
@@ -1008,7 +1055,6 @@
                     <p class="spot-desc">진양호의 아름다운 생태 풍경과 물의 순환을 감성적으로 엮어낸 힐링 핫스팟입니다. 가볍게 산책로를 걸으며 지친 일상에 싱그러운 산소를 공급해 보세요.</p>
                 </div>
             </div>
-            <!-- 남강 -->
             <div class="spot-row">
                 <div class="spot-img-placeholder"></div>
                 <div class="spot-info">
@@ -1020,14 +1066,12 @@
         </div>
     </section>
 
-    <!-- 6. 갤러리 섹션 (6장 그리드 플레이스홀더) -->
     <section class="gallery-section" id="gallery">
         <div class="section-container" style="text-align: center;">
             <span class="section-badge">JINJU SNAP</span>
             <h2 class="section-title">미리 보는 여행 속 진주 한 컷</h2>
         </div>
         <div class="gallery-grid">
-            <!-- 1 -->
             <div class="gallery-item">
                 <span class="gallery-placeholder-label">촉석루의 푸른 전경</span>
                 <div class="gallery-overlay">
@@ -1035,7 +1079,6 @@
                     <div class="gallery-text">사계절 내내 단아함을 자아내는 뷰 스팟</div>
                 </div>
             </div>
-            <!-- 2 -->
             <div class="gallery-item">
                 <span class="gallery-placeholder-label">남강 가을 유등축제 야경</span>
                 <div class="gallery-overlay">
@@ -1043,7 +1086,6 @@
                     <div class="gallery-text">수천 개의 소망이 담긴 영롱한 유등의 밤</div>
                 </div>
             </div>
-            <!-- 3 -->
             <div class="gallery-item">
                 <span class="gallery-placeholder-label">시원한 진주냉면 전문점</span>
                 <div class="gallery-overlay">
@@ -1051,7 +1093,6 @@
                     <div class="gallery-text">부드러운 소고기 육전이 듬뿍 올라간 시그니처</div>
                 </div>
             </div>
-            <!-- 4 -->
             <div class="gallery-item">
                 <span class="gallery-placeholder-label">꽃처럼 핀 육회비빔밥</span>
                 <div class="gallery-overlay">
@@ -1059,7 +1100,6 @@
                     <div class="gallery-text">놋그릇에 푸짐하게 차려진 오색 오미의 정성</div>
                 </div>
             </div>
-            <!-- 5 -->
             <div class="gallery-item">
                 <span class="gallery-placeholder-label">진양호 일몰 전망대</span>
                 <div class="gallery-overlay">
@@ -1067,7 +1107,6 @@
                     <div class="gallery-text">붉게 타오르는 낭만적인 진주의 저녁노을</div>
                 </div>
             </div>
-            <!-- 6 -->
             <div class="gallery-item">
                 <span class="gallery-placeholder-label">진주성 성곽 밤산책</span>
                 <div class="gallery-overlay">
@@ -1078,7 +1117,6 @@
         </div>
     </section>
 
-    <!-- 7. CTA 섹션 (축제 안내 더 알아보기) -->
     <section class="cta-section">
         <div class="cta-content">
             <h2 class="cta-title">축제의 열기 속에 빠져볼 준비 되셨나요?</h2>
@@ -1090,7 +1128,6 @@
         </div>
     </section>
 
-    <!-- 8. 푸터 -->
     <footer>
         <div class="footer-container">
             <div class="footer-brand">
@@ -1116,9 +1153,113 @@
         </div>
     </footer>
 
-    <!-- 자바스크립트 소스코드 -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            /* --- [추가] 3. 스크롤 위치 계산 후 진행률 바 폭(width) 업데이트 --- */
+            const progressBar = document.getElementById('scroll-progress-bar');
+            
+            const handleScroll = () => {
+                const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+                if (totalHeight > 0) {
+                    const progress = (window.scrollY / totalHeight) * 100;
+                    progressBar.style.width = `${progress}%`;
+                }
+            };
+            
+            window.addEventListener('scroll', handleScroll);
+            window.addEventListener('resize', handleScroll); // 화면 창 크기가 바뀔 때도 대응
+
+
+            /* --- [추가] 4. Canvas 배경 유등/파티클 애니메이션 구현 --- */
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            let canvasWidth = (canvas.width = window.innerWidth);
+            let canvasHeight = (canvas.height = window.innerHeight);
+            
+            // 화면 크기 조정 최적화
+            window.addEventListener('resize', () => {
+                canvasWidth = (canvas.width = window.innerWidth);
+                canvasHeight = (canvas.height = window.innerHeight);
+            });
+            
+            const particles = [];
+            const maxParticles = 35; // 성능 저하를 방지하기 위한 최적의 파티클 수
+            
+            class FloatDot {
+                constructor() {
+                    this.reset();
+                    // 처음 로딩할 때는 화면 중간중간에 무작위로 흩뿌려진 상태로 시작
+                    this.y = Math.random() * canvasHeight;
+                }
+                
+                reset() {
+                    this.x = Math.random() * canvasWidth;
+                    this.y = canvasHeight + Math.random() * 50; // 화면 밑바닥 아래쪽에서 생성 시작
+                    this.radius = Math.random() * 3 + 1; // 1px ~ 4px 크기의 부드러운 점
+                    this.speedY = -(Math.random() * 0.6 + 0.2); // 아래에서 위로 은은하게 올라가는 속도
+                    this.speedX = Math.random() * 0.4 - 0.2; // 좌우로 미세하게 흔들림 효과
+                    this.opacity = Math.random() * 0.5 + 0.1; // 최대 0.6 미만의 투명도로 눈이 피로하지 않게 설계
+                    this.fadeSpeed = Math.random() * 0.001 + 0.0004; // 위로 갈수록 서서히 흐려짐
+                    
+                    // 남강 물빛(Teal)과 밤하늘 유등 빛(Gold) 두 가지 색상을 무작위 부여
+                    this.colorType = Math.random() > 0.5 ? 'gold' : 'teal';
+                }
+                
+                update() {
+                    this.y += this.speedY;
+                    this.x += this.speedX;
+                    this.opacity -= this.fadeSpeed;
+                    
+                    // 화면 최상단으로 넘어가거나 투명해진 점은 다시 하단에서 리셋되어 재생성됨
+                    if (this.y < -10 || this.opacity <= 0 || this.x < -10 || this.x > canvasWidth + 10) {
+                        this.reset();
+                    }
+                }
+                
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = this.opacity;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    
+                    // 빛이 번지는 듯한 느낌을 연출하기 위해 radial 그라데이션 사용
+                    const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius * 2);
+                    if (this.colorType === 'gold') {
+                        gradient.addColorStop(0, '#F59E0B');
+                        gradient.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                    } else {
+                        gradient.addColorStop(0, '#22D3EE');
+                        gradient.addColorStop(1, 'rgba(6, 182, 212, 0)');
+                    }
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+            
+            // 파티클 객체들 미리 배열에 생성 후 주입
+            for (let i = 0; i < maxParticles; i++) {
+                particles.push(new FloatDot());
+            }
+            
+            // 프레임마다 드로잉 루프 가동
+            const runParticles = () => {
+                ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                requestAnimationFrame(runParticles);
+            };
+            
+            // 실행 함수 작동
+            handleScroll();
+            runParticles();
+
+
+            // 4. 기존 CTA 버튼 스무스 스크롤 제어
             const ctaBtn = document.getElementById('cta-button');
             const targetSection = document.getElementById('festivals');
 
@@ -1126,7 +1267,6 @@
                 ctaBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     
-                    // 스무스 스크롤 이동
                     targetSection.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start'
